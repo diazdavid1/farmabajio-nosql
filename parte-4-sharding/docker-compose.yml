@@ -1,0 +1,48 @@
+services:
+  configsvr:
+    image: mongo:8.0
+    container_name: farmabajio-config
+    command: ["mongod", "--configsvr", "--replSet", "rsConfig", "--port", "27017", "--bind_ip_all"]
+    volumes:
+      - config_data:/data/db
+      - config_meta:/data/configdb
+
+  shard1:
+    image: mongo:8.0
+    container_name: farmabajio-shard1
+    command: ["mongod", "--shardsvr", "--replSet", "rsShard1", "--port", "27017", "--bind_ip_all"]
+    volumes:
+      - shard1_data:/data/db
+
+  shard2:
+    image: mongo:8.0
+    container_name: farmabajio-shard2
+    command: ["mongod", "--shardsvr", "--replSet", "rsShard2", "--port", "27017", "--bind_ip_all"]
+    volumes:
+      - shard2_data:/data/db
+
+  mongos:
+    image: mongo:8.0
+    container_name: farmabajio-mongos
+    command: ["mongos", "--configdb", "rsConfig/configsvr:27017", "--port", "27017", "--bind_ip_all"]
+    ports:
+      - "127.0.0.1:27030:27017"
+    volumes:
+      - ./:/scripts:ro
+    depends_on:
+      - configsvr
+      - shard1
+      - shard2
+
+volumes:
+  config_data:
+  config_meta:
+  shard1_data:
+  shard2_data:
+
+networks:
+  default:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.231.12.0/24
